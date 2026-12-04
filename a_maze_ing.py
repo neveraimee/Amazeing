@@ -55,6 +55,67 @@ def open_passage(grid, x, y, nextx, nexty) -> None:
 
 
 
+# takes the grid, visted cells, random gen, maze size, start cell
+def dig_maze(grid, visited, rng, width, height, start_x, start_y) -> None:
+    visited[start_y][start_x] = True
+    stack = [(start_y, start_x)]
+    while stack:
+        x, y = stack[-1]
+
+        options = [] # find the not visited options!!
+        for nx, ny in get_neighbours(x, y, width, height):
+            if not visited[ny][nx]:
+                options.append((nx, ny))
+
+        if options:
+            nx, ny = rng.choice(options)
+            open_passage(grid, x, y, nx, ny)
+            visited[ny][nx] = True
+            stack.append((nx, ny))
+        # if there are no unvisted neighbours go back 
+        else:
+            stack.pop()
+
+
+# write maze to .txt file
+def write_maze(filename, grid, entry, exit, path) -> None:
+    with open(filename, "w") as f:
+        for row in grid:
+            f.write("".join(format(cell, "X") for cell in row) + "\n")
+        f.write("\n")
+        f.write(f"{entry[0]},{entry[1]}\n")
+        f.write(f"{exit[0]},{exit[1]}\n")
+        f.write(path + "\n")
+
+
+# neighbours WITH NO WALL SEPARATING US!!!!
+def get_open_neighbours(grid, x, y) -> list[tuple[int, int, str]]:
+    result = []
+    if not grid[y][x] & NORTH:
+        result.append((x, y - 1, "N"))
+    if not grid[y][x] & EAST:
+        result.append((x + 1, y, "E"))
+    if not grid[y][x] & SOUTH:
+        result.append((x, y + 1, "S"))
+    if not grid[y][x] & WEST:
+        result.append((x - 1, y, "W"))
+    return result
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 #program must run with: python3 a_maze_ing.py config.txt
@@ -125,23 +186,19 @@ def main() -> None:
 
 
 
-
-
-
-
-
-
-
-    open_passage(maze_grid, 0, 0, 1, 0)
-    options = get_neighbours(0, 0, width, height)
-    print(options)
-    for i in range(10):
-        print(pick.choice(options))
+    dig_maze(maze_grid, visited, pick, width, height, entry_x, entry_y)
+    print(get_open_neighbours(maze_grid, 0, 0))
+    output_file = config_settings.get("OUTPUT_FILE", "maze.txt")
+    write_maze(output_file, maze_grid, (entry_x, entry_y), (exit_x, exit_y), "")
 
     print()
     print("=== Maze preview ===")
     for row in maze_grid:
         print(" ".join(format(cell, "X") for cell in row))
+
+
+
+
 
 
 
