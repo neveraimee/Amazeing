@@ -1,80 +1,6 @@
 import os
 import sys
-import random
-
-#OPENING THE CELL
-NORTH = 1
-EAST = 2
-SOUTH = 4
-WEST = 8 
-
-
-def open_north(grid, x, y) -> None:
-    grid[y][x] -= NORTH
-    grid[y - 1][x] -= SOUTH 
-
-def open_east(grid, x, y) -> None:
-    grid[y][x] -= EAST
-    grid[y][x + 1] -= WEST
-
-def open_south(grid, x, y) -> None:
-    grid[y][x] -= SOUTH
-    grid[y + 1][x] -= NORTH
-
-def open_west(grid, x, y) -> None:
-    grid[y][x] -= WEST
-    grid[y][x - 1] -= EAST
-
-
-#check if neighbouring cells exists!!!! will it fall off the grid
-def get_neighbours(x, y, width, height) -> list[tuple[int, int]]: #list of whole number pairs
-    neighbours = []
-    if y - 1 >= 0:
-        neighbours.append((x, y - 1)) #append takes one thing so (()) N
-    if x + 1 < width:
-        neighbours.append((x + 1, y)) # E
-    if y + 1 < height:
-        neighbours.append((x, y + 1)) # S
-    if x - 1 >= 0:
-        neighbours.append((x - 1, y)) # W
-    return neighbours
-
-
-
-
-def open_passage(grid, x, y, nextx, nexty) -> None: 
-    if nexty == y - 1:
-        open_north(grid, x, y)
-    elif nextx == x + 1:
-        open_east(grid, x, y)
-    elif nexty == y + 1:
-        open_south(grid, x, y)
-    elif nextx == x - 1:
-        open_west(grid, x, y)        
-
-
-
-
-# takes the grid, visted cells, random gen, maze size, start cell
-def dig_maze(grid, visited, rng, width, height, start_x, start_y) -> None:
-    visited[start_y][start_x] = True
-    stack = [(start_y, start_x)]
-    while stack:
-        x, y = stack[-1]
-
-        options = [] # find the not visited options!!
-        for nx, ny in get_neighbours(x, y, width, height):
-            if not visited[ny][nx]:
-                options.append((nx, ny))
-
-        if options:
-            nx, ny = rng.choice(options)
-            open_passage(grid, x, y, nx, ny)
-            visited[ny][nx] = True
-            stack.append((nx, ny))
-        # if there are no unvisted neighbours go back 
-        else:
-            stack.pop()
+from maze_generator import MazeGenerator, NORTH, EAST, SOUTH, WEST
 
 
 # write maze to .txt file
@@ -88,18 +14,46 @@ def write_maze(filename, grid, entry, exit, path) -> None:
         f.write(path + "\n")
 
 
-# neighbours WITH NO WALL SEPARATING US!!!!
-def get_open_neighbours(grid, x, y) -> list[tuple[int, int, str]]:
-    result = []
-    if not grid[y][x] & NORTH:
-        result.append((x, y - 1, "N"))
-    if not grid[y][x] & EAST:
-        result.append((x + 1, y, "E"))
-    if not grid[y][x] & SOUTH:
-        result.append((x, y + 1, "S"))
-    if not grid[y][x] & WEST:
-        result.append((x - 1, y, "W"))
-    return result
+#turn cells into tiles! a width x height maze becomes (2width+1)x(2height+1) tiles
+#cell (x, y) lives at tile (2x+1, 2y+1), the tiles between cells are walls or gaps
+#1 = wall, 0 = open
+def cells_to_tiles(grid, width, height) -> list[list[int]]:
+    tiles = [[1 for i in range(2 * width + 1)] for i in range(2 * height + 1)]
+    for y in range(height):
+        for x in range(width):
+            tx, ty = 2 * x + 1, 2 * y + 1
+            tiles[ty][tx] = 0 #the cell itself is always open
+            #only check east + south, the neighbour handles the other sides
+            if not grid[y][x] & EAST:
+                tiles[ty][tx + 1] = 0
+            if not grid[y][x] & SOUTH:
+                tiles[ty + 1][tx] = 0
+    return tiles
+
+
+# ansi background colours! two spaces per tile so the blocks come out square
+WALL_TILE = "\033[47m  \033[0m"   # white
+PATH_TILE = "  "
+ENTRY_TILE = "\033[42m  \033[0m"  # green
+EXIT_TILE = "\033[41m  \033[0m"   # red
+
+
+def draw_maze(grid, width, height, entry, exit) -> None:
+    tiles = cells_to_tiles(grid, width, height)
+    entry_tile = (2 * entry[0] + 1, 2 * entry[1] + 1)
+    exit_tile = (2 * exit[0] + 1, 2 * exit[1] + 1)
+    for ty, row in enumerate(tiles):
+        line = ""
+        for tx, tile in enumerate(row):
+            if (tx, ty) == entry_tile:
+                line += ENTRY_TILE
+            elif (tx, ty) == exit_tile:
+                line += EXIT_TILE
+            elif tile:
+                line += WALL_TILE
+            else:
+                line += PATH_TILE
+        print(line)
 
 
 
@@ -162,19 +116,6 @@ def main() -> None:
         return
 
 
-    #list comprehension to build the grid
-    maze_grid = [[15 for i in range(width)] for i in range(height)]
-    print(f"Maze grid created with {width} columns and {height} rows")
-
-    #set all to false "these cells have not been visted" then kill me
-    visited = [[False for i in range(width)] for i in range(height)] 
-    pick = random.Random(42)
-
-
-
-
-
-
 
     # PARSING ENTRY AND EXIT POINTS
     entry_str = config_settings.get("ENTRY", "0,0")
@@ -184,17 +125,17 @@ def main() -> None:
     exit_str = config_settings.get("EXIT", "19,14") #20,15
     exit_x, exit_y = map(int, exit_str.split(","))
 
+    # generate maze
+    gen = MazeGenerator(width, height, seed=42)
+    maze_grid = gen.generate(entry_x, entry_y)
 
-
-    dig_maze(maze_grid, visited, pick, width, height, entry_x, entry_y)
-    print(get_open_neighbours(maze_grid, 0, 0))
+    #print(get_open_neighbours(maze_grid, 0, 0))
     output_file = config_settings.get("OUTPUT_FILE", "maze.txt")
     write_maze(output_file, maze_grid, (entry_x, entry_y), (exit_x, exit_y), "")
 
     print()
     print("=== Maze preview ===")
-    for row in maze_grid:
-        print(" ".join(format(cell, "X") for cell in row))
+    draw_maze(maze_grid, width, height, (entry_x, entry_y), (exit_x, exit_y))
 
 
 
