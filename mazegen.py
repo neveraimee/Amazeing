@@ -1,5 +1,5 @@
 from collections import deque
-import random
+from random import Random
 
 
 #OPENING THE CELL
@@ -9,7 +9,7 @@ SOUTH = 4
 WEST = 8 
 
 PATTERN_42 = [
-    "X.X.XXX",
+    "....XXX",
     "X.X...X",
     "XXX.XXX",
     "..X.X..",
@@ -124,7 +124,7 @@ def find_path(grid, start, goal) -> str:
 
 def get_42(width: int, height: int) -> set[tuple[int, int]]:
     rows = len(PATTERN_42)
-    columns = len(PATTERN_42)
+    columns = len(PATTERN_42[0])
 
     if width < columns + 2 or height < rows + 2:
         print("Error: Maze too small for the 42 pattern")
@@ -144,12 +144,28 @@ def get_42(width: int, height: int) -> set[tuple[int, int]]:
 
 
 
+def remove_dead_ends(grid, rng, width, height, blocked) -> None:
+    for y in range(height):
+        for x in range(width):
+            # we dont touch the 42 walls
+            if (x, y) in blocked:
+                continue
+            open_cells = {(nx, ny) for nx, ny, letter
+                          in get_open_neighbours(grid, x, y)}
+            # a dead end has exactly 1
+            if len(open_cells) != 1:
+                continue
+            # we list the neighbours that exist and have a wall in the way 
+            # these are the walls we COULD knock down
+            closed = [(nx, ny)
+                      for nx, ny in get_neighbours(x, y, width, height)
+                      if (nx, ny) not in open_cells
+                      and (nx, ny) not in blocked]
 
-
-
-
-
-
+            # if we found one we can open, chose a random
+            if closed:
+                nx, ny = rng.choice(closed)
+                open_passage(grid, x, y, nx, ny)
 
 
 
@@ -163,15 +179,24 @@ class MazeGenerator:
         self.width = width
         self.height = height
         self.grid = [[15 for i in range(width)] for i in range(height)]
-        self.rng = random.Random(seed)
+        self.rng = Random(seed)
 
-    def generate(self, start_x: int, start_y: int) -> None:
-        visted = [[False for i in range(self.width)] for i in range(self.height)]
+    def generate(self, start_x: int, start_y: int,
+                 perfect: bool = True) -> None:
+        blocked = get_42(self.width, self.height)
+
+        # set all cells to false first
+        visited = [[False for i in range(self.width)] 
+                  for i in range(self.height)]
         # mark 42 as visited
-        for x, y in get_42(self.width, self.height):
-            visted[y][x] = True
-        dig_maze(self.grid, visted, self.rng, self.width, self.height,
+        for x, y in blocked:
+            visited[y][x] = True
+        dig_maze(self.grid, visited, self.rng, self.width, self.height,
                  start_x, start_y)
+
+        if not perfect:
+            remove_dead_ends(self.grid, self.rng, self.width, self.height,
+                      blocked)
 
     def solve(self, start, goal) -> str:
         return find_path(self.grid, start, goal)

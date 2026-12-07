@@ -1,6 +1,5 @@
 import os
 import sys
-import random
 from mazegen import MazeGenerator
 
 # write maze to .txt file
@@ -99,7 +98,7 @@ def main() -> None:
         return
 
     maze = MazeGenerator(width, height, 42)
-    maze.generate(entry[0], entry[1])
+    maze.generate(entry[0], entry[1], perfect)
     path = maze.solve(entry, exit_)
     write_maze(output_file, maze.grid, entry, exit_, path)
 
