@@ -1,7 +1,11 @@
 import os
 import sys
 import random
-from mazegen import MazeGenerator, NORTH, WEST, EAST, SOUTH
+from mazegen import MazeGenerator, EAST, SOUTH
+
+
+REQUIRED_KEYS = ["WIDTH", "HEIGHT", "ENTRY", "EXIT", "OUTPUT_FILE", "PERFECT"]
+
 
 # write maze to .txt file
 def write_maze(filename, grid, entry, exit, path) -> None:
@@ -12,9 +16,6 @@ def write_maze(filename, grid, entry, exit, path) -> None:
         f.write(f"{entry[0]},{entry[1]}\n")
         f.write(f"{exit[0]},{exit[1]}\n")
         f.write(path + "\n")
-
-
-REQUIRED_KEYS = ["WIDTH", "HEIGHT", "ENTRY", "EXIT", "OUTPUT_FILE", "PERFECT"]
 
 
 def parse_coordinates(key, value) -> tuple[int, int]:
@@ -71,7 +72,8 @@ def read_config(filename) -> dict[str, str]:
                     continue
                 if "=" not in line:
                     raise ValueError(
-                        f"line {line_number}: expected KEY=VALUE, got '{line}'")
+                        f"line {line_number}: "
+                        f"expected KEY=VALUE, got '{line}'")
                 key, value = line.split("=", 1)
                 settings[key.strip()] = value.strip()
     # open() can fail
@@ -80,17 +82,17 @@ def read_config(filename) -> dict[str, str]:
     return settings
 
 
-
-#turn cells into tiles! a width x height maze becomes (2width+1)x(2height+1) tiles
-#cell (x, y) lives at tile (2x+1, 2y+1), the tiles between cells are walls or gaps
-#1 = wall, 0 = open
+#  turn cells into tiles! (2width+1)x(2height+1) tiles
+#  cell (x, y) lives at tile (2x+1, 2y+1)
+#  1 = wall, 0 = open
 def cells_to_tiles(grid, width, height) -> list[list[int]]:
     tiles = [[1 for i in range(2 * width + 1)] for i in range(2 * height + 1)]
     for y in range(height):
         for x in range(width):
             tx, ty = 2 * x + 1, 2 * y + 1
-            tiles[ty][tx] = 0 #the cell itself is always open
-            #only check east + south, the neighbour handles the other sides
+            # the cell itself is always open
+            tiles[ty][tx] = 0
+            # only check east + south, the neighbour handles the other sides
             if not grid[y][x] & EAST:
                 tiles[ty][tx + 1] = 0
             if not grid[y][x] & SOUTH:
@@ -100,11 +102,12 @@ def cells_to_tiles(grid, width, height) -> list[list[int]]:
 
 PATH_TILE = "  "
 
+
 def set_colors(wall, entry, exit_, solution) -> None:
-    WALL_TILE = wall# "\033[47m  \033[0m"   # white
-    ENTRY_TILE =  entry#"\033[42m  \033[0m"  # green
-    EXIT_TILE = exit_#"\033[41m  \033[0m"   # red
-    SOL_TILE = solution#"\033[44m  \033[0m"
+    WALL_TILE = wall
+    ENTRY_TILE = entry
+    EXIT_TILE = exit_
+    SOL_TILE = solution
     colors = []
     colors.append(WALL_TILE)
     colors.append(ENTRY_TILE)
@@ -112,7 +115,9 @@ def set_colors(wall, entry, exit_, solution) -> None:
     colors.append(SOL_TILE)
     return colors
 
+
 DIRECTIONS = {"N": (0, -1), "E": (1, 0), "S": (0, 1), "W": (-1, 0)}
+
 
 def path_to_tiles(entry, path) -> set[tuple[int, int]]:
     tx, ty = 2 * entry[0] + 1, 2 * entry[1] + 1
@@ -124,8 +129,9 @@ def path_to_tiles(entry, path) -> set[tuple[int, int]]:
         tiles.add((tx, ty))
     return tiles
 
-def draw_maze(grid, width, height, entry, exit, colors: set(str), path=None) -> None:
-    tiles = cells_to_tiles(grid, width, height)
+
+def draw_maze(grid, w, h, entry, exit, colors: set(str), path=None) -> None:
+    tiles = cells_to_tiles(grid, w, h)
     entry_tile = (2 * entry[0] + 1, 2 * entry[1] + 1)
     exit_tile = (2 * exit[0] + 1, 2 * exit[1] + 1)
     path_tiles = path_to_tiles(entry, path) if path else set()
@@ -145,9 +151,7 @@ def draw_maze(grid, width, height, entry, exit, colors: set(str), path=None) -> 
         print(line)
 
 
-
-
-#program must run with: python3 a_maze_ing.py config.txt
+#  program must run with: python3 a_maze_ing.py config.txt
 def main() -> None:
     CURR_SEED = 42
     CURR_DECISION = 0
@@ -194,10 +198,11 @@ def main() -> None:
             maze = MazeGenerator(width, height, CURR_SEED)
             maze.generate(entry[0], entry[1], perfect)
             path = maze.solve(entry, exit_)
-            write_maze(output_file, maze.grid, entry, exit_,path)
+            write_maze(output_file, maze.grid, entry, exit_, path)
             draw_maze(maze.grid, width, height, entry, exit_, colors)
         elif next_decision == 2:
-        #regenerate a maze with the same seed but it will print it out with the path displayed
+            # regenerate a maze with the same seed but it will
+            # print it out with the path displayed
             CURR_DECISION = 2
         elif next_decision == 3:
             if colors[0] == PURPLE:
@@ -210,10 +215,5 @@ def main() -> None:
             break
 
 
-
-
 if __name__ == "__main__":
     main()
-
-    
-    
