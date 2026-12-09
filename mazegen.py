@@ -9,8 +9,8 @@ SOUTH = 4
 WEST = 8 
 
 PATTERN_42 = [
-    "....XXX",
-    "X.X...X",
+    "X...XXX",
+    "X.....X",
     "XXX.XXX",
     "..X.X..",
     "..X.XXX",
