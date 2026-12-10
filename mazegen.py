@@ -172,11 +172,11 @@ def find_path(grid: Grid,
 
     letters = []
     current = goal
-    step = came_from[current]
-    while step is not None:
-        current, letter = step
+    step = came_from[current]  # where did I come from to get here?
+    while step is not None:  # none means we're back at the start
+        current, letter = step  # jump back one cell, note the move
         letters.append(letter)
-        step = came_from[current]
+        step = came_from[current]  # keep going backwards
     letters.reverse()
     return "".join(letters)
 
