@@ -1,3 +1,4 @@
+import os
 import sys
 import random
 from mazegen import MazeGenerator, EAST, SOUTH
@@ -5,9 +6,12 @@ from mazegen import MazeGenerator, EAST, SOUTH
 
 REQUIRED_KEYS = ["WIDTH", "HEIGHT", "ENTRY", "EXIT", "OUTPUT_FILE", "PERFECT"]
 
+Grid = list[list[int]]
+
 
 # write maze to .txt file
-def write_maze(filename, grid, entry, exit_, path) -> None:
+def write_maze(filename: str, grid: Grid, entry: tuple[int, int],
+               exit_: tuple[int, int], path: str) -> None:
     with open(filename, "w") as f:
         for row in grid:
             f.write("".join(format(cell, "X") for cell in row) + "\n")
@@ -17,7 +21,7 @@ def write_maze(filename, grid, entry, exit_, path) -> None:
         f.write(path + "\n")
 
 
-def parse_coordinates(key, value) -> tuple[int, int]:
+def parse_coordinates(key: str, value: str) -> tuple[int, int]:
     parts = value.split(",")
     if len(parts) != 2:
         raise ValueError(f"{key} must look like x,y (got '{value}')")
@@ -27,13 +31,17 @@ def parse_coordinates(key, value) -> tuple[int, int]:
         raise ValueError(f"{key} must contain whole numbers (got '{value}')")
 
 
-def check_inside(key, coordinates, width, height) -> None:
+def check_inside(key: str, coordinates: tuple[int, int],
+                 width: int, height: int) -> None:
     x, y = coordinates
     if not (0 <= x < width and 0 <= y < height):
         raise ValueError(f"{key} {x},{y} is outside the maze")
 
 
-def validate_config(settings):
+def validate_config(settings: dict[str, str]) -> tuple[int, int,
+                                                       tuple[int, int],
+                                                       tuple[int, int],
+                                                       bool, str, int]:
     for key in REQUIRED_KEYS:
         if key not in settings:
             raise ValueError(f"missing key: {key}")
@@ -57,7 +65,7 @@ def validate_config(settings):
     if not output_file:
         raise ValueError("OUTPUT_FILE must not be empty")
 
-    #3x3 checkin
+    # SEED settings
     seed = 42
     if "SEED" in settings:
         try:
@@ -68,7 +76,7 @@ def validate_config(settings):
 
 
 # reads the config into a dict of text
-def read_config(filename) -> dict[str, str]:
+def read_config(filename: str) -> dict[str, str]:
     settings = {}
     try:
         with open(filename, "r") as f:
@@ -92,11 +100,15 @@ def read_config(filename) -> dict[str, str]:
 #  turn cells into tiles! (2width+1)x(2height+1) tiles
 #  cell (x, y) lives at tile (2x+1, 2y+1)
 #  1 = wall, 0 = open
-def cells_to_tiles(grid, width, height) -> list[list[int]]:
+def cells_to_tiles(grid: Grid, width: int, height: int) -> list[list[int]]:
     tiles = [[1 for i in range(2 * width + 1)] for i in range(2 * height + 1)]
     for y in range(height):
         for x in range(width):
             tx, ty = 2 * x + 1, 2 * y + 1
+            # AIMEE FIX 1
+            if grid[y][x] == 15:
+                continue
+            # the 42 cells should stay whole ^
             # the cell itself is always open
             tiles[ty][tx] = 0
             # only check east + south, the neighbour handles the other sides
@@ -110,23 +122,15 @@ def cells_to_tiles(grid, width, height) -> list[list[int]]:
 PATH_TILE = "  "
 
 
-def set_colors(wall, entry, exit_, solution) -> None:
-    WALL_TILE = wall
-    ENTRY_TILE = entry
-    EXIT_TILE = exit_
-    SOL_TILE = solution
-    colors = []
-    colors.append(WALL_TILE)
-    colors.append(ENTRY_TILE)
-    colors.append(EXIT_TILE)
-    colors.append(SOL_TILE)
-    return colors
+# AIMEE FIX 4
+def set_colors(wall: str, entry: str, exit_: str, solution: str) -> list[str]:
+    return [wall, entry, exit_, solution]
 
 
 DIRECTIONS = {"N": (0, -1), "E": (1, 0), "S": (0, 1), "W": (-1, 0)}
 
 
-def path_to_tiles(entry, path) -> set[tuple[int, int]]:
+def path_to_tiles(entry: tuple[int, int], path: str) -> set[tuple[int, int]]:
     tx, ty = 2 * entry[0] + 1, 2 * entry[1] + 1
     tiles = {(tx, ty)}
     for letter in path:
@@ -137,10 +141,12 @@ def path_to_tiles(entry, path) -> set[tuple[int, int]]:
     return tiles
 
 
-def draw_maze(grid, w, h, entry, exit, colors: set(str), path=None) -> None:
+def draw_maze(grid: Grid, w: int, h: int, entry: tuple[int, int],
+              exit_: tuple[int, int], colors: list[str],
+              path: str = "") -> None:
     tiles = cells_to_tiles(grid, w, h)
     entry_tile = (2 * entry[0] + 1, 2 * entry[1] + 1)
-    exit_tile = (2 * exit[0] + 1, 2 * exit[1] + 1)
+    exit_tile = (2 * exit_[0] + 1, 2 * exit_[1] + 1)
     path_tiles = path_to_tiles(entry, path) if path else set()
     for ty, row in enumerate(tiles):
         line = ""
@@ -197,10 +203,15 @@ def main() -> None:
             draw_maze(maze.grid, width, height, entry, exit_, colors, path)
 
         print("1. Generate new maze")
-        print("2. Show shortest path from start to exit")
+        print("2. Show/hide shortest path from start to exit")
         print("3. Change maze wall colors")
         print("4. Exit")
-        next_decision = int(input("What would you like to do? "))
+        # AIMEE FIX 2
+        # user input should be in a try
+        try:
+            next_decision = int(input("What would you like to do? "))
+        except (ValueError, EOFError):
+            continue
         if next_decision == 1:
             os.system("clear")
             CURR_SEED = random.randint(0, 5000)
@@ -213,7 +224,8 @@ def main() -> None:
         elif next_decision == 2:
             # regenerate a maze with the same seed but it will
             # print it out with the path displayed
-            CURR_DECISION = 2
+            # AIMEE FIX 3 SHOW/HIDE PATH
+            CURR_DECISION = 0 if CURR_DECISION == 2 else 2
         elif next_decision == 3:
             if colors[0] == PURPLE:
                 colors = set_colors(WHITE, GREEN, RED, BLUE)

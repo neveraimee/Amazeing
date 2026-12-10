@@ -16,29 +16,32 @@ PATTERN_42 = [
     "..X.XXX",
 ]
 
+Grid = list[list[int]]
 
-def open_north(grid, x, y) -> None:
+
+def open_north(grid: Grid, x: int, y: int) -> None:
     grid[y][x] -= NORTH
     grid[y - 1][x] -= SOUTH
 
 
-def open_east(grid, x, y) -> None:
+def open_east(grid: Grid, x: int, y: int) -> None:
     grid[y][x] -= EAST
     grid[y][x + 1] -= WEST
 
 
-def open_south(grid, x, y) -> None:
+def open_south(grid: Grid, x: int, y: int) -> None:
     grid[y][x] -= SOUTH
     grid[y + 1][x] -= NORTH
 
 
-def open_west(grid, x, y) -> None:
+def open_west(grid: Grid, x: int, y: int) -> None:
     grid[y][x] -= WEST
     grid[y][x - 1] -= EAST
 
 
 # check if neighbouring cells exists!!!! will it fall off the grid
-def get_neighbours(x, y, width, height) -> list[tuple[int, int]]:
+def get_neighbours(x: int, y: int, width: int,
+                   height: int) -> list[tuple[int, int]]:
     neighbours = []
     if y - 1 >= 0:
         neighbours.append((x, y - 1))  # append takes one thing so (()) N
@@ -51,7 +54,8 @@ def get_neighbours(x, y, width, height) -> list[tuple[int, int]]:
     return neighbours
 
 
-def open_passage(grid, x, y, nextx, nexty) -> None:
+def open_passage(grid: Grid, x: int, y: int,
+                 nextx: int, nexty: int) -> None:
     if nexty == y - 1:
         open_north(grid, x, y)
     elif nextx == x + 1:
@@ -63,7 +67,8 @@ def open_passage(grid, x, y, nextx, nexty) -> None:
 
 
 # neighbours WITH NO WALL SEPARATING US!!!!
-def get_open_neighbours(grid, x, y) -> list[tuple[int, int, str]]:
+def get_open_neighbours(grid: Grid,
+                        x: int, y: int) -> list[tuple[int, int, str]]:
     result = []
     if not grid[y][x] & NORTH:
         result.append((x, y - 1, "N"))
@@ -77,7 +82,8 @@ def get_open_neighbours(grid, x, y) -> list[tuple[int, int, str]]:
 
 
 # takes the grid, visted cells, random gen, maze size, start cell
-def dig_maze(grid, visited, rng, width, height, start_x, start_y) -> None:
+def dig_maze(grid: Grid, visited: list[list[bool]], rng: Random,
+             width: int, height: int, start_x: int, start_y: int) -> None:
     visited[start_y][start_x] = True
     stack = [(start_x, start_y)]
     while stack:
@@ -98,13 +104,15 @@ def dig_maze(grid, visited, rng, width, height, start_x, start_y) -> None:
             stack.pop()
 
 
-def find_path(grid, start, goal) -> str:
+def find_path(grid: Grid,
+              start: tuple[int, int], goal: tuple[int, int]) -> str:
     # cells waiting to be explored
     queue = deque([start])
     # came from stores holds the current cell and where we
     # came from and which direction
     # eg (2,0) = (1,0), "E"
-    came_from = {start: None}
+    came_from: dict[tuple[int, int],
+                    tuple[tuple[int, int], str] | None] = {start: None}
     while queue:
         x, y = queue.popleft()
         if (x, y) == goal:
@@ -116,8 +124,9 @@ def find_path(grid, start, goal) -> str:
 
     letters = []
     current = goal
-    while came_from[current] is not None:
-        current, letter = came_from[current]
+    step = came_from[current]
+    while step is not None:
+        current, letter = step
         letters.append(letter)
     letters.reverse()
     return "".join(letters)
@@ -143,7 +152,8 @@ def get_42(width: int, height: int) -> set[tuple[int, int]]:
     return cells
 
 
-def remove_dead_ends(grid, rng, width, height, blocked) -> None:
+def remove_dead_ends(grid: Grid, rng: Random, width: int, height: int,
+                     blocked: set[tuple[int, int]]) -> None:
     for y in range(height):
         for x in range(width):
             # we dont touch the 42 walls
@@ -191,5 +201,5 @@ class MazeGenerator:
             remove_dead_ends(self.grid, self.rng, self.width, self.height,
                              self.blocked)
 
-    def solve(self, start, goal) -> str:
+    def solve(self, start: tuple[int, int], goal: tuple[int, int]) -> str:
         return find_path(self.grid, start, goal)
