@@ -1,4 +1,6 @@
 maze.txt
 __pycache__/
 venv/
-.mypy_cache
+.mypy_cache/
+dist/
+mazegen.egg-info/
