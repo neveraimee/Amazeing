@@ -1,15 +1,14 @@
-import os
 import sys
 from mazegen import MazeGenerator
 
 # write maze to .txt file
-def write_maze(filename, grid, entry, exit, path) -> None:
+def write_maze(filename, grid, entry, exit_, path) -> None:
     with open(filename, "w") as f:
         for row in grid:
             f.write("".join(format(cell, "X") for cell in row) + "\n")
         f.write("\n")
         f.write(f"{entry[0]},{entry[1]}\n")
-        f.write(f"{exit[0]},{exit[1]}\n")
+        f.write(f"{exit_[0]},{exit_[1]}\n")
         f.write(path + "\n")
 
 
@@ -55,7 +54,15 @@ def validate_config(settings):
     output_file = settings["OUTPUT_FILE"]
     if not output_file:
         raise ValueError("OUTPUT_FILE must not be empty")
-    return width, height, entry, exit_, perfect, output_file
+
+    #3x3 checkin
+    seed = 42
+    if "SEED" in settings:
+        try:
+            seed = int(settings["SEED"])
+        except ValueError:
+            raise ValueError("SEED must be a whole number")
+    return width, height, entry, exit_, perfect, output_file, seed
 
 
 # reads the config into a dict of text
@@ -91,13 +98,16 @@ def main() -> None:
         return
     try:
         settings = read_config(sys.argv[1])
-        width, height, entry, exit_, perfect, output_file = \
+        width, height, entry, exit_, perfect, output_file, seed = \
             validate_config(settings)
     except ValueError as error:
         print(f"Error: {error}")
         return
 
-    maze = MazeGenerator(width, height, 42)
+    maze = MazeGenerator(width, height, seed)
+    if entry in maze.blocked or exit_ in maze.blocked:
+        print("Error: ENTRY and EXIT must not be inside the '42' pattern")
+        return
     maze.generate(entry[0], entry[1], perfect)
     path = maze.solve(entry, exit_)
     write_maze(output_file, maze.grid, entry, exit_, path)

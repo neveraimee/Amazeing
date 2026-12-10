@@ -180,23 +180,23 @@ class MazeGenerator:
         self.height = height
         self.grid = [[15 for i in range(width)] for i in range(height)]
         self.rng = Random(seed)
+        self.blocked = get_42(width, height)
 
     def generate(self, start_x: int, start_y: int,
                  perfect: bool = True) -> None:
-        blocked = get_42(self.width, self.height)
 
         # set all cells to false first
         visited = [[False for i in range(self.width)] 
                   for i in range(self.height)]
         # mark 42 as visited
-        for x, y in blocked:
+        for x, y in self.blocked:
             visited[y][x] = True
         dig_maze(self.grid, visited, self.rng, self.width, self.height,
                  start_x, start_y)
 
         if not perfect:
             remove_dead_ends(self.grid, self.rng, self.width, self.height,
-                      blocked)
+                      self.blocked)
 
     def solve(self, start, goal) -> str:
         return find_path(self.grid, start, goal)
