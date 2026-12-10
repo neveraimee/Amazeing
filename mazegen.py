@@ -2,15 +2,15 @@ from collections import deque
 from random import Random
 
 
-#OPENING THE CELL
+# OPENING THE CELL
 NORTH = 1
 EAST = 2
 SOUTH = 4
-WEST = 8 
+WEST = 8
 
 PATTERN_42 = [
-    "....XXX",
-    "X.X...X",
+    "X...XXX",
+    "X.....X",
     "XXX.XXX",
     "..X.X..",
     "..X.XXX",
@@ -19,36 +19,39 @@ PATTERN_42 = [
 
 def open_north(grid, x, y) -> None:
     grid[y][x] -= NORTH
-    grid[y - 1][x] -= SOUTH 
+    grid[y - 1][x] -= SOUTH
+
 
 def open_east(grid, x, y) -> None:
     grid[y][x] -= EAST
     grid[y][x + 1] -= WEST
 
+
 def open_south(grid, x, y) -> None:
     grid[y][x] -= SOUTH
     grid[y + 1][x] -= NORTH
+
 
 def open_west(grid, x, y) -> None:
     grid[y][x] -= WEST
     grid[y][x - 1] -= EAST
 
 
-#check if neighbouring cells exists!!!! will it fall off the grid
-def get_neighbours(x, y, width, height) -> list[tuple[int, int]]: #list of whole number pairs
+# check if neighbouring cells exists!!!! will it fall off the grid
+def get_neighbours(x, y, width, height) -> list[tuple[int, int]]:
     neighbours = []
     if y - 1 >= 0:
-        neighbours.append((x, y - 1)) #append takes one thing so (()) N
+        neighbours.append((x, y - 1))  # append takes one thing so (()) N
     if x + 1 < width:
-        neighbours.append((x + 1, y)) # E
+        neighbours.append((x + 1, y))  # E
     if y + 1 < height:
-        neighbours.append((x, y + 1)) # S
+        neighbours.append((x, y + 1))  # S
     if x - 1 >= 0:
-        neighbours.append((x - 1, y)) # W
+        neighbours.append((x - 1, y))  # W
     return neighbours
 
 
-def open_passage(grid, x, y, nextx, nexty) -> None: 
+def open_passage(grid, x, y, nextx, nexty) -> None:
     if nexty == y - 1:
         open_north(grid, x, y)
     elif nextx == x + 1:
@@ -70,7 +73,7 @@ def get_open_neighbours(grid, x, y) -> list[tuple[int, int, str]]:
         result.append((x, y + 1, "S"))
     if not grid[y][x] & WEST:
         result.append((x - 1, y, "W"))
-    return result   
+    return result
 
 
 # takes the grid, visted cells, random gen, maze size, start cell
@@ -80,7 +83,7 @@ def dig_maze(grid, visited, rng, width, height, start_x, start_y) -> None:
     while stack:
         x, y = stack[-1]
 
-        options = [] # find the not visited options!!
+        options = []  # find the not visited options!!
         for nx, ny in get_neighbours(x, y, width, height):
             if not visited[ny][nx]:
                 options.append((nx, ny))
@@ -90,20 +93,18 @@ def dig_maze(grid, visited, rng, width, height, start_x, start_y) -> None:
             open_passage(grid, x, y, nx, ny)
             visited[ny][nx] = True
             stack.append((nx, ny))
-        # if there are no unvisted neighbours go back 
+        # if there are no unvisted neighbours go back
         else:
             stack.pop()
-
 
 
 def find_path(grid, start, goal) -> str:
     # cells waiting to be explored
     queue = deque([start])
-    # came from stores holds the current cell and where we came from and which direction
+    # came from stores holds the current cell and where we
+    # came from and which direction
     # eg (2,0) = (1,0), "E"
     came_from = {start: None}
-
-
     while queue:
         x, y = queue.popleft()
         if (x, y) == goal:
@@ -113,7 +114,7 @@ def find_path(grid, start, goal) -> str:
                 came_from[(nx, ny)] = ((x, y), letter)
                 queue.append((nx, ny))
 
-    letters = [] 
+    letters = []
     current = goal
     while came_from[current] is not None:
         current, letter = came_from[current]
@@ -140,8 +141,6 @@ def get_42(width: int, height: int) -> set[tuple[int, int]]:
             if PATTERN_42[r][c] == "X":
                 cells.add((center_x + c, center_y + r))
     return cells
-  
-
 
 
 def remove_dead_ends(grid, rng, width, height, blocked) -> None:
@@ -155,7 +154,7 @@ def remove_dead_ends(grid, rng, width, height, blocked) -> None:
             # a dead end has exactly 1
             if len(open_cells) != 1:
                 continue
-            # we list the neighbours that exist and have a wall in the way 
+            # we list the neighbours that exist and have a wall in the way
             # these are the walls we COULD knock down
             closed = [(nx, ny)
                       for nx, ny in get_neighbours(x, y, width, height)
@@ -166,12 +165,6 @@ def remove_dead_ends(grid, rng, width, height, blocked) -> None:
             if closed:
                 nx, ny = rng.choice(closed)
                 open_passage(grid, x, y, nx, ny)
-
-
-
-
-
-
 
 
 class MazeGenerator:
@@ -186,8 +179,8 @@ class MazeGenerator:
                  perfect: bool = True) -> None:
 
         # set all cells to false first
-        visited = [[False for i in range(self.width)] 
-                  for i in range(self.height)]
+        visited = [[False for i in range(self.width)]
+                   for i in range(self.height)]
         # mark 42 as visited
         for x, y in self.blocked:
             visited[y][x] = True
@@ -196,9 +189,7 @@ class MazeGenerator:
 
         if not perfect:
             remove_dead_ends(self.grid, self.rng, self.width, self.height,
-                      self.blocked)
+                             self.blocked)
 
     def solve(self, start, goal) -> str:
         return find_path(self.grid, start, goal)
-
-    
