@@ -1,3 +1,9 @@
+"""Maze generating and solving.
+
+Each cell stores it s closed walls as a number:
+N = 1, E = 2, S = 4, W = 8
+
+The total is 15 - this means all 4 walls are CLOSED!"""
 from collections import deque
 from random import Random
 
@@ -20,42 +26,63 @@ Grid = list[list[int]]
 
 
 def open_north(grid: Grid, x: int, y: int) -> None:
+    """Remove the North wall and the opposite side cells wall."""
     grid[y][x] -= NORTH
     grid[y - 1][x] -= SOUTH
 
 
 def open_east(grid: Grid, x: int, y: int) -> None:
+    """Remove the East wall and the opposite side cells wall."""
     grid[y][x] -= EAST
     grid[y][x + 1] -= WEST
 
 
 def open_south(grid: Grid, x: int, y: int) -> None:
+    """Remove the South wall and the opposite side cells wall."""
     grid[y][x] -= SOUTH
     grid[y + 1][x] -= NORTH
 
 
 def open_west(grid: Grid, x: int, y: int) -> None:
+    """Remove the West wall and the opposite side cells wall."""
     grid[y][x] -= WEST
     grid[y][x - 1] -= EAST
 
 
-# check if neighbouring cells exists!!!! will it fall off the grid
 def get_neighbours(x: int, y: int, width: int,
                    height: int) -> list[tuple[int, int]]:
+    """Return the cells next to (x, y), dont fall off the edge.
+
+    args:
+        x: Column of the current cell. |
+        y: Row of the current cell. ------
+        width: Number of columns in the maze.
+        height: Number of rows in the maze.
+
+    returns:
+        A list of (x, y) the surrounding coords in order NESW"""
     neighbours = []
     if y - 1 >= 0:
-        neighbours.append((x, y - 1))  # append takes one thing so (()) N
+        neighbours.append((x, y - 1))
     if x + 1 < width:
-        neighbours.append((x + 1, y))  # E
+        neighbours.append((x + 1, y))
     if y + 1 < height:
-        neighbours.append((x, y + 1))  # S
+        neighbours.append((x, y + 1))
     if x - 1 >= 0:
-        neighbours.append((x - 1, y))  # W
+        neighbours.append((x - 1, y))
     return neighbours
 
 
 def open_passage(grid: Grid, x: int, y: int,
                  nextx: int, nexty: int) -> None:
+    """Open the wall between a cell and its neighbour.
+
+    args:
+        grid: The maze grid.
+        x: Column of the current cell. |
+        y: Row of the current cell. --------
+        nextx: Column of the neighbouring cell.
+        nexty: Row of the neighbouring cell."""
     if nexty == y - 1:
         open_north(grid, x, y)
     elif nextx == x + 1:
@@ -69,6 +96,15 @@ def open_passage(grid: Grid, x: int, y: int,
 # neighbours WITH NO WALL SEPARATING US!!!!
 def get_open_neighbours(grid: Grid,
                         x: int, y: int) -> list[tuple[int, int, str]]:
+    """Return the neighbours you can walk to from current (x, y).
+
+    args:
+        grid: The maze grid.
+        x: Column of the current cell.
+        y: Row of the current cell.
+
+    returns:
+        A list of (x, y, letter) the letter is NESW - the direction"""
     result = []
     if not grid[y][x] & NORTH:
         result.append((x, y - 1, "N"))
@@ -84,6 +120,13 @@ def get_open_neighbours(grid: Grid,
 # takes the grid, visted cells, random gen, maze size, start cell
 def dig_maze(grid: Grid, visited: list[list[bool]], rng: Random,
              width: int, height: int, start_x: int, start_y: int) -> None:
+    """Dig a perfect maze with a depth-first search (DFS).
+
+    Start cell then keeps moving to random unvisited neighbour,
+    opening the wall between them.
+
+    When a cell has no unvisited neighbours it goes back
+    one step (the stack)."""
     visited[start_y][start_x] = True
     stack = [(start_x, start_y)]
     while stack:
@@ -106,11 +149,16 @@ def dig_maze(grid: Grid, visited: list[list[bool]], rng: Random,
 
 def find_path(grid: Grid,
               start: tuple[int, int], goal: tuple[int, int]) -> str:
+    """Find the shortest path possible between start and goal cells
+    with a breadth-first search (BFS).
+
+    returns:
+        The moves from start to goal as a string of N, E, S, W."""
     # cells waiting to be explored
     queue = deque([start])
     # came from stores holds the current cell and where we
     # came from and which direction
-    # eg (2,0) = (1,0), "E"
+    # example: (2,0) = (1,0), "E"
     came_from: dict[tuple[int, int],
                     tuple[tuple[int, int], str] | None] = {start: None}
     while queue:
@@ -128,11 +176,19 @@ def find_path(grid: Grid,
     while step is not None:
         current, letter = step
         letters.append(letter)
+        step = came_from[current]
     letters.reverse()
     return "".join(letters)
 
 
 def get_42(width: int, height: int) -> set[tuple[int, int]]:
+    """Return the cells that make "42" pattern,
+       centred in the maze.
+
+    Prints an error and returns an empty set if the maze is too small.
+
+    returns:
+        A set of (x, y) cells that stay closed."""
     rows = len(PATTERN_42)
     columns = len(PATTERN_42[0])
 
@@ -154,6 +210,17 @@ def get_42(width: int, height: int) -> set[tuple[int, int]]:
 
 def remove_dead_ends(grid: Grid, rng: Random, width: int, height: int,
                      blocked: set[tuple[int, int]]) -> None:
+    """Open one wall in every dead end which creates multiple
+    possible paths. PERFECT=False.
+
+    A dead end is a cell with only one way out.
+
+    args:
+        grid: The maze grid, changed in place.
+        rng: Random generator used to pick which wall to open.
+        width: Number of columns in the maze.
+        height: Number of rows in the maze.
+        blocked: The "42" cells, which must stay closed."""
     for y in range(height):
         for x in range(width):
             # we dont touch the 42 walls
@@ -178,7 +245,16 @@ def remove_dead_ends(grid: Grid, rng: Random, width: int, height: int,
 
 
 class MazeGenerator:
+    """To generate and solve a maze.
+
+    attributes:
+        width: Number of columns in the maze.
+        height: Number of rows in the maze.
+        grid: The cells, each holding the walls that are closed.
+        rng: Random generator - the same seed gives the same maze.
+        blocked: The "42" cells - which stay closed."""
     def __init__(self, width: int, height: int, seed: int) -> None:
+        """Create a maze setting every wall to closed."""
         self.width = width
         self.height = height
         self.grid = [[15 for i in range(width)] for i in range(height)]
@@ -187,7 +263,7 @@ class MazeGenerator:
 
     def generate(self, start_x: int, start_y: int,
                  perfect: bool = True) -> None:
-
+        """Dig the maze, starting from a given cell."""
         # set all cells to false first
         visited = [[False for i in range(self.width)]
                    for i in range(self.height)]
@@ -196,10 +272,14 @@ class MazeGenerator:
             visited[y][x] = True
         dig_maze(self.grid, visited, self.rng, self.width, self.height,
                  start_x, start_y)
-
+        # if PERFECT=False - remove dead ends
         if not perfect:
             remove_dead_ends(self.grid, self.rng, self.width, self.height,
                              self.blocked)
 
     def solve(self, start: tuple[int, int], goal: tuple[int, int]) -> str:
+        """Return the shortest path between two cells.
+
+        returns:
+            The moves as a string of N, E, S and W."""
         return find_path(self.grid, start, goal)

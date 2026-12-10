@@ -1,3 +1,4 @@
+"""a_maze_ing: reads a config file, builds a maze, displays it."""
 import os
 import sys
 import random
@@ -12,16 +13,31 @@ Grid = list[list[int]]
 # write maze to .txt file
 def write_maze(filename: str, grid: Grid, entry: tuple[int, int],
                exit_: tuple[int, int], path: str) -> None:
-    with open(filename, "w") as f:
-        for row in grid:
-            f.write("".join(format(cell, "X") for cell in row) + "\n")
-        f.write("\n")
-        f.write(f"{entry[0]},{entry[1]}\n")
-        f.write(f"{exit_[0]},{exit_[1]}\n")
-        f.write(path + "\n")
+    """Write our maze to .txt file in the hexadecimal output format."""
+    try:
+        with open(filename, "w") as f:
+            for row in grid:
+                f.write("".join(format(cell, "X") for cell in row) + "\n")
+            f.write("\n")
+            f.write(f"{entry[0]},{entry[1]}\n")
+            f.write(f"{exit_[0]},{exit_[1]}\n")
+            f.write(path + "\n")
+    except OSError as error:
+        raise ValueError(f"Cannot write '{filename}': {error}")
 
 
 def parse_coordinates(key: str, value: str) -> tuple[int, int]:
+    """Turns .txt text like "3,4" into the pair (3, 4).
+
+    args:
+        key: Name of the config setting, used in error message.
+        value: The text to convert.
+
+    returns:
+        As coordinates.
+
+    raises:
+        ValueError: If the text is not 2 whole numbers."""
     parts = value.split(",")
     if len(parts) != 2:
         raise ValueError(f"{key} must look like x,y (got '{value}')")
@@ -33,6 +49,16 @@ def parse_coordinates(key: str, value: str) -> tuple[int, int]:
 
 def check_inside(key: str, coordinates: tuple[int, int],
                  width: int, height: int) -> None:
+    """Check that a cell is valid - inside the maze.
+
+    args:
+        key: Name of the config setting, used in error messages.
+        coordinates: The (x, y) cell to check.
+        width: Number of columns in the maze.
+        height: Number of rows in the maze.
+
+    raises:
+        ValueError: If the cell is outside the maze."""
     x, y = coordinates
     if not (0 <= x < width and 0 <= y < height):
         raise ValueError(f"{key} {x},{y} is outside the maze")
@@ -42,6 +68,17 @@ def validate_config(settings: dict[str, str]) -> tuple[int, int,
                                                        tuple[int, int],
                                                        tuple[int, int],
                                                        bool, str, int]:
+    """Check the config settings and convert them to the right types.
+
+    args:
+        settings: The text settings read from the config file.
+
+    returns:
+        The width, height, entry, exit, perfect flag, output file name
+        and seed.
+
+    raises:
+        ValueError: If a setting is missing/has a bad value."""
     for key in REQUIRED_KEYS:
         if key not in settings:
             raise ValueError(f"missing key: {key}")
@@ -77,12 +114,20 @@ def validate_config(settings: dict[str, str]) -> tuple[int, int,
 
 # reads the config into a dict of text
 def read_config(filename: str) -> dict[str, str]:
+    """Open and read KEY=VALUE lines from the config file.
+
+    returns:
+        A dictionary of setting names and their text values.
+
+    raises:
+        ValueError: If the file cannot be read/bad formatting."""
     settings = {}
     try:
         with open(filename, "r") as f:
             # counts lines so the error can display the line number
             for line_number, line in enumerate(f, 1):
                 line = line.strip()
+                # empty lines and lines starting with # are skipped
                 if not line or line.startswith("#"):
                     continue
                 if "=" not in line:
@@ -97,10 +142,14 @@ def read_config(filename: str) -> dict[str, str]:
     return settings
 
 
-#  turn cells into tiles! (2width+1)x(2height+1) tiles
-#  cell (x, y) lives at tile (2x+1, 2y+1)
-#  1 = wall, 0 = open
 def cells_to_tiles(grid: Grid, width: int, height: int) -> list[list[int]]:
+    """Turn the cells into a visual.
+
+    Every cell and every wall gets its own tile, so the picture is
+    (2 * width + 1) by (2 * height + 1) tiles. 1 is a wall, 0 is open.
+
+    returns:
+        The rows of tiles."""
     tiles = [[1 for i in range(2 * width + 1)] for i in range(2 * height + 1)]
     for y in range(height):
         for x in range(width):
@@ -124,6 +173,16 @@ PATH_TILE = "  "
 
 # AIMEE FIX 4
 def set_colors(wall: str, entry: str, exit_: str, solution: str) -> list[str]:
+    """Return the colours used to draw the maze.
+
+    args:
+        wall: Colour of the walls.
+        entry: Colour of the entry tile.
+        exit_: Colour of the exit tile.
+        solution: Colour of the shortest path.
+
+    returns:
+        The four colours"""
     return [wall, entry, exit_, solution]
 
 
@@ -131,6 +190,14 @@ DIRECTIONS = {"N": (0, -1), "E": (1, 0), "S": (0, 1), "W": (-1, 0)}
 
 
 def path_to_tiles(entry: tuple[int, int], path: str) -> set[tuple[int, int]]:
+    """Return the tiles the path walks over.
+
+    args:
+        entry: The (x, y) cell where the path begins.
+        path: The moves as a string of N, E, S, W.
+
+    returns:
+        A set of (tile x, tile y) positions."""
     tx, ty = 2 * entry[0] + 1, 2 * entry[1] + 1
     tiles = {(tx, ty)}
     for letter in path:
@@ -144,6 +211,16 @@ def path_to_tiles(entry: tuple[int, int], path: str) -> set[tuple[int, int]]:
 def draw_maze(grid: Grid, w: int, h: int, entry: tuple[int, int],
               exit_: tuple[int, int], colors: list[str],
               path: str = "") -> None:
+    """Print the maze in the terminal.
+
+    args:
+        grid: The maze grid.
+        w: Number of columns in the maze.
+        h: Number of rows in the maze.
+        entry: The (x, y) entry cell.
+        exit_: The (x, y) exit cell.
+        colors: The wall, entry, exit and path colours.
+        path: The shortest path to draw, or "" to hide it."""
     tiles = cells_to_tiles(grid, w, h)
     entry_tile = (2 * entry[0] + 1, 2 * entry[1] + 1)
     exit_tile = (2 * exit_[0] + 1, 2 * exit_[1] + 1)
@@ -166,6 +243,7 @@ def draw_maze(grid: Grid, w: int, h: int, entry: tuple[int, int],
 
 #  program must run with: python3 a_maze_ing.py config.txt
 def main() -> None:
+    """Run the program: read the config, make the maze and show the menu."""
     CURR_SEED = 42
     CURR_DECISION = 0
     if len(sys.argv) < 2:
@@ -185,7 +263,11 @@ def main() -> None:
         return
     maze.generate(entry[0], entry[1], perfect)
     path = maze.solve(entry, exit_)
-    write_maze(output_file, maze.grid, entry, exit_, path)
+    try:
+        write_maze(output_file, maze.grid, entry, exit_, path)
+    except ValueError as error:
+        print(f"Error: {error}")
+        return
 
     WHITE = "\033[47m  \033[0m"
     GREEN = "\033[42m  \033[0m"
@@ -196,21 +278,25 @@ def main() -> None:
 
     while True:
         os.system("clear")
-        print("=== Maze ===")
         if CURR_DECISION == 0:
             draw_maze(maze.grid, width, height, entry, exit_, colors)
         elif CURR_DECISION == 2:
             draw_maze(maze.grid, width, height, entry, exit_, colors, path)
 
-        print("1. Generate new maze")
-        print("2. Show/hide shortest path from start to exit")
-        print("3. Change maze wall colors")
-        print("4. Exit")
+        print("=== A-Maze-ing ===")
+        print("1. Re-generate new maze")
+        print("2. Show / Hide shortest path from start to exit")
+        print("3. Rotate the wall colors")
+        print("4. Quit")
         # AIMEE FIX 2
         # user input should be in a try
         try:
-            next_decision = int(input("What would you like to do? "))
-        except (ValueError, EOFError):
+            next_decision = int(input("Choice? (1-4): "))
+        # ctrl C protection
+        except (KeyboardInterrupt, EOFError):
+            os.system("clear")
+            break
+        except ValueError:
             continue
         if next_decision == 1:
             os.system("clear")
