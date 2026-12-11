@@ -1,16 +1,16 @@
-This project has been created as part of the 42 curriculum by *aimdoyle, mpankrat.*
+*This project has been created as part of the 42 curriculum by aimdoyle, mpankrat.*
 
 # A-Maze-ing
 
 ## Description
 
 A-Maze-ing generates a maze from a configuration file, solves it, saves it
-to a text file and displays it in the terminal!
+to a text file and displays it in terminal!
 
-- The maze can be **perfect** (exactly one path between any two cells) or
-  **non-perfect** (with alternative routes to our goal).
-- A "42" is drawn in the middle of the maze with fully closed cells.
-- The shortest path from the entry to the exit is computed and written to
+- The maze settings can be set to **PERFECT=True** (exactly one path between two cells) or
+  **PERFECT=False** (with alternative routes to our goal).
+- A 42 is drawn in the center of the maze with fully closed cells.
+- The shortest path from the entry to the exit cell is computed and written to
   the output file.
 - The same seed will give the same maze.
 - The maze generator is a reusable module.
@@ -58,8 +58,8 @@ ignored.
 | `ENTRY` | Entry cell as `x,y` (inside the maze) | `ENTRY=0,0` |
 | `EXIT` | Exit cell as `x,y` (inside the maze, different from `ENTRY`) | `EXIT=19,14` |
 | `OUTPUT_FILE` | File the maze is written to | `OUTPUT_FILE=maze.txt` |
-| `PERFECT` | `True` for a perfect maze, `False` for a maze with loops | `PERFECT=False` |
-| `SEED` | *(optional)* Whole number, same seed = same maze. Default `42` | `SEED=42` |
+| `PERFECT` | `True` for a perfect maze, `False` for a maze with loops | `PERFECT=True` |
+| `SEED` | *(optional)* A whole number, setting the same seed displays the same maze. Default `42` | `SEED=42` |
 
 Example `config.txt`:
 
@@ -69,12 +69,12 @@ HEIGHT=15
 ENTRY=0,0
 EXIT=19,14
 OUTPUT_FILE=maze.txt
-PERFECT=False
+PERFECT=True
 SEED=42
 ```
 
 Coordinates are `x,y`, with `0,0` at the top left. A missing key, a bad
-value, an entry or exit outside the maze (or inside the 42 pattern), or a
+value, an entry or exit outside the maze (or within the 42 pattern), or a
 file that cannot be read or written all print a clear error message and stop
 the program without a crash.
 
@@ -186,7 +186,7 @@ What you get:
 ### Planning and how it evolved
 
 
-The planning was easy, one of us built the maze generator and solver, the
+The planning was easy, we decided one of us builds the maze generator and solver, the
 other builds the display. In practice, the first two weeks went mostly into
 the core: the generator, the config validation, the output file, the
 shortest-path solver and the non-perfect mode. That part was a lot of work
@@ -199,17 +199,24 @@ The display was meant to be a later step, but my partner took it over
 completely and built the terminal drawing, the colours and the menu, which
 let me stay focused on the generator. Near the end we merged both parts,
 then cleaned everything up together: docstrings, lint, error handling, the
-Makefile, the package and this README.*
+Makefile, the package and this README.
 
-### What worked well and what could be improved
+### What worked well?
 
 - Splitting the work in two: the reusable generator (`mazegen.py`) and the
-  program that displays it (`a_maze_ing.py`). We rarely got in each other's way and have minimal merge conflicts throughout!!
+  program that displays it (`a_maze_ing.py`). We rarely got in each other's way and had minimal merge conflicts throughout!!
 - Using a seed, so any maze that had a problem could be reproduced exactly.
 - Checking our work with the provided analyzer, `flake8` and `mypy`
   throughout, and not only at the end.
 - Building the **PERFECT**=False maze on top of a perfect one, which guarantees
   every cell is connected.
+
+  **What could be improved**
+
+- We could have added lint, type hints and docstrings from the start, instead of as a
+  cleanup step at the end.
+- Write automated tests, for example for the walls and the solver, and not
+  only try seeds by hand.
 
 
 ### Tools used
@@ -232,9 +239,9 @@ Makefile, the package and this README.*
 
 ### How AI was used
 
-*AI was used as a
+AI was used as a
 tutor to explain concepts such as bit flags, DFS, BFS and
-packaging. All concepts we are fairly new to since neither of us had previosu Python experience. The project
+packaging. All concepts we are fairly new to since neither of us had previous Python experience. The project
 design and the code were written, tested and understood by the team.
 
 ## License
@@ -243,4 +250,4 @@ The code is released under the MIT license, see our LICENSE.md!
 
 ## Authors
 
-˚₊‧*Aimée*‧₊˚.𝜗ৎ˚ an ˖*Rivers*⊹ ࣪ ˖
+˚₊‧*Aimée*‧₊˚.𝜗ৎ˚ and ˖*Rivers*⊹ ࣪ ˖
