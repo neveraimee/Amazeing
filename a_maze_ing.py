@@ -6,6 +6,8 @@ from mazegen import MazeGenerator, EAST, SOUTH
 
 
 REQUIRED_KEYS = ["WIDTH", "HEIGHT", "ENTRY", "EXIT", "OUTPUT_FILE", "PERFECT"]
+MAX_WIDTH = 40
+MAX_HEIGHT = 20
 
 Grid = list[list[int]]
 
@@ -89,6 +91,10 @@ def validate_config(settings: dict[str, str]) -> tuple[int, int,
         raise ValueError("WIDTH and HEIGHT must be whole numbers")
     if width < 1 or height < 1:
         raise ValueError("WIDTH and HEIGHT must be at least 1")
+    if width > MAX_WIDTH or height > MAX_HEIGHT:
+        raise ValueError(
+            f"WIDTH must be at most {MAX_WIDTH} and "
+            f"HEIGHT at most {MAX_HEIGHT}")
     entry = parse_coordinates("ENTRY", settings["ENTRY"])
     exit_ = parse_coordinates("EXIT", settings["EXIT"])
     check_inside("ENTRY", entry, width, height)
@@ -103,7 +109,7 @@ def validate_config(settings: dict[str, str]) -> tuple[int, int,
         raise ValueError("OUTPUT_FILE must not be empty")
 
     # SEED settings
-    seed = 42
+    seed = random.randint(0, 5000)
     if "SEED" in settings:
         try:
             seed = int(settings["SEED"])
@@ -154,7 +160,6 @@ def cells_to_tiles(grid: Grid, width: int, height: int) -> list[list[int]]:
     for y in range(height):
         for x in range(width):
             tx, ty = 2 * x + 1, 2 * y + 1
-            # AIMEE FIX 1
             if grid[y][x] == 15:
                 continue
             # the 42 cells should stay whole ^
@@ -171,7 +176,6 @@ def cells_to_tiles(grid: Grid, width: int, height: int) -> list[list[int]]:
 PATH_TILE = "  "
 
 
-# AIMEE FIX 4
 def set_colors(wall: str, entry: str, exit_: str, solution: str) -> list[str]:
     """Return the colours used to draw the maze.
 
@@ -278,17 +282,17 @@ def main() -> None:
 
     while True:
         os.system("clear")
-        if CURR_DECISION == 0:
-            draw_maze(maze.grid, width, height, entry, exit_, colors)
-        elif CURR_DECISION == 2:
-            draw_maze(maze.grid, width, height, entry, exit_, colors, path)
-
         print("=== A-Maze-ing ===")
+        if CURR_DECISION == 2:
+            draw_maze(maze.grid, width, height, entry, exit_, colors, path)
+        else:
+            draw_maze(maze.grid, width, height, entry, exit_, colors)
+        if not maze.blocked:
+            print("Note: the maze is too small for the 42 pattern")
         print("1. Re-generate new maze")
         print("2. Show / Hide shortest path from start to exit")
         print("3. Rotate the wall colors")
         print("4. Quit")
-        # AIMEE FIX 2
         # user input should be in a try
         try:
             next_decision = int(input("Choice? (1-4): "))
@@ -299,18 +303,14 @@ def main() -> None:
         except ValueError:
             continue
         if next_decision == 1:
-            os.system("clear")
             CURR_SEED = random.randint(0, 5000)
             CURR_DECISION = 0
             maze = MazeGenerator(width, height, CURR_SEED)
             maze.generate(entry[0], entry[1], perfect)
             path = maze.solve(entry, exit_)
             write_maze(output_file, maze.grid, entry, exit_, path)
-            draw_maze(maze.grid, width, height, entry, exit_, colors)
         elif next_decision == 2:
-            # regenerate a maze with the same seed but it will
-            # print it out with the path displayed
-            # AIMEE FIX 3 SHOW/HIDE PATH
+            # SHOW/HIDE PATH
             CURR_DECISION = 0 if CURR_DECISION == 2 else 2
         elif next_decision == 3:
             if colors[0] == PURPLE:

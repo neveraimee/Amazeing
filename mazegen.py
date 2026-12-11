@@ -226,7 +226,7 @@ def remove_dead_ends(grid: Grid, rng: Random, width: int, height: int,
             # we dont touch the 42 walls
             if (x, y) in blocked:
                 continue
-            open_cells = {(nx, ny) for nx, ny, letter
+            open_cells = {(nx, ny) for nx, ny, _
                           in get_open_neighbours(grid, x, y)}
             # a dead end has exactly 1
             if len(open_cells) != 1:
