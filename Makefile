@@ -2,6 +2,7 @@ PYTHON = python3
 VENV = venv
 BIN = $(VENV)/bin
 CONFIG = config.txt
+SOURCE = .
 
 .PHONY: install run debug clean lint lint-strict
 
@@ -9,6 +10,11 @@ install:
 	$(PYTHON) -m venv $(VENV)
 	$(BIN)/pip install --upgrade pip 
 	$(BIN)/pip install flake8 mypy
+
+build: install
+	$(SOURCE) $(BIN)/activate
+	$(BIN)/pip install build
+	$(BIN)/python -m build
 
 run:
 	$(PYTHON) a_maze_ing.py $(CONFIG)
