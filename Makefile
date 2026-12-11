@@ -4,7 +4,7 @@ BIN = $(VENV)/bin
 CONFIG = config.txt
 SOURCE = .
 
-.PHONY: install run debug clean lint lint-strict
+.PHONY: install run debug clean lint lint-strict build
 
 install:
 	$(PYTHON) -m venv $(VENV)
